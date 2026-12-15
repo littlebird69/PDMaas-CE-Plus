@@ -40,7 +40,7 @@ function reverseModel(source) {
         const fields = t.fields.map((field, order) => {
             const base = profile.global.dataTypes.find(d => d.dbDataType?.[dialect] === field.dbDataType);
             return {
-                id: uuid(), defKey: field.defKey, defName: '', intro: field.intro || '',
+                id: uuid(), defKey: field.defKey, defName: field.defName || '', intro: field.intro || '',
                 orderValue: order + 1, baseDataType: base?.defKey || field.dbDataType,
                 dbDataType: field.dbDataType, dataLen: orBlank(field.dataLen), numScale: orBlank(field.numScale),
                 primaryKey: field.primaryKey ? 1 : 0, notNull: field.notNull || field.primaryKey ? 1 : 0,
@@ -56,7 +56,7 @@ function reverseModel(source) {
         }).map(index => ({
             id: uuid(), defKey: index.defKey, type: index.type, defName: '', intro: '',
             fields: index.fields.map(f => ({id: uuid(), fieldId: ids.get(f.fieldId),
-                fieldDefKey: f.fieldId, sortType: f.sortType || 'ASC'})),
+                fieldDefKey: f.fieldDefKey || f.fieldId, sortType: f.sortType || 'ASC'})),
         }));
         if (i % width === 0) top = nextRow;
         const height = 68 + 26 * fields.length;
@@ -70,7 +70,7 @@ function reverseModel(source) {
             tools: ['node-size', 'highlight-node', 'link-node'],
         });
         lookup.set(t.id, {cell, ids});
-        return {id, type: 'P', defKey: t.defKey, defName: '', schemaName: t.schemaName,
+        return {id, type: 'P', defKey: t.defKey, defName: t.defName || '', schemaName: t.schemaName,
             intro: t.intro || '', fields, indexes, categoryId: group.id,
             primaryOrder: (t.primaryOrder || []).map(key => ids.get(key))};
     });
@@ -95,7 +95,7 @@ function reverseModel(source) {
     const categories = [...groups.values()];
     diagram.categoryId = categories[0].id;
     categories[0].diagramRefs = refs([diagram]);
-    const project = {avatar: '', name, categories, entities: tables, diagrams: [diagram],
+    const project = {avatar: '', name, homeCoverDiagram: diagram.id, categories, entities: tables, diagrams: [diagram],
         flat: {entityRefs: refs(tables), diagramRefs: refs([diagram])}};
     return {data: {id: uuid(), profile, project, updateTime: Date.now()}, warnings};
 }

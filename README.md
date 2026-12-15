@@ -14,6 +14,12 @@ macOS 首次使用达梦功能前，请安装 Node.js 22 或 24（含 npm），�
 
 部分达梦版本会协商 DES-CFB，而 Electron 29 缺少该算法，表现为 `[6071] Unknown cipher`。达梦元数据查询由短时 Node 子进程执行，仅该进程启用 OpenSSL 旧版算法兼容支持。数据库登录加密保持开启，凭据通过本地 IPC 传递。生产环境建议优先使用支持现代加密算法的服务端配置和只读账号。
 
+## 打开项目或导入 PDM
+
+在首页选择 **打开 / 导入 PDM**。已有的 `.pdma` 和 `.pdma.json` 项目直接打开。以前由达梦逆向建模生成、模式分组显示为 0 的项目也可直接重开，无需再次连接数据库。
+
+选择 PowerDesigner XML 格式的 `.pdm` 文件时，先选择新 `.pdma` 项目的保存位置，应用会打开转换结果。原 PDM 保持不变。导入器支持标准模型和直接包含表集合的 XML，读取表、字段、注释、主键、普通及唯一索引和可匹配的外键，并重新排列成一张物理总览图。未定义外键时不会猜测连线。原有布局、视图、存储过程和触发器不在转换范围内。二进制 PDM 请先另存为 XML 格式。
+
 ## 从 SQL 开始建模
 
 在首页选择 **导入建表 SQL**，粘贴建表语句或打开 UTF-8 编码的 SQL 文件。选择达梦、MySQL 或 Oracle，点击 **解析预览**。可以用 **填入示例** 查看两张关联表的效果。核对字段和行号提示后，选择 **保存并打开项目** 生成可编辑的 `.pdma`，或直接 **导出 PDM**。解析在本地完成，不连接数据库，不执行脚本。
@@ -40,6 +46,7 @@ npm ci --force
 npm ci --prefix app --legacy-peer-deps
 node test/ddl.test.js
 node test/pdm.test.js
+node test/importPdm.test.js
 node test/dameng.test.js
 node test/dameng-runtime.test.js
 NODE_OPTIONS=--openssl-legacy-provider npm run start

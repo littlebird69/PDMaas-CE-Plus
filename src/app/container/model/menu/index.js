@@ -1,3 +1,4 @@
+import {visibleInCategory, initialDiagram} from '../../../../lib/modelVisibility';
 import React, {
     useCallback,
     useEffect,
@@ -58,7 +59,7 @@ export default React.memo(forwardRef(({dataSource, onDoubleClick,
                                onSelectedLenChange, onRefresh, getCurrentTab,
                                showSearch, user}, ref) => {
     const homeCoverDiagramRef = useRef(null);
-    homeCoverDiagramRef.current = dataSource.project.homeCoverDiagram;
+    homeCoverDiagramRef.current = initialDiagram(dataSource.project);
     const isView = dataSource.project.readonly;
     const userProfile = dataSource.profile?.user;
     const readonly = dataSource.project.readonly;
@@ -363,7 +364,7 @@ export default React.memo(forwardRef(({dataSource, onDoubleClick,
                 ]),
             ]
         ).filter((m) => {
-            return checkDataPermission(m.nsKey) > -1 && (d.bindSchema === 1 ? m.value === 'physicEntityNode' : true);
+            return checkDataPermission(m.nsKey) > -1 && visibleInCategory(d, m);
         }).sort((a, b) => {
             return userProfile?.modelingNavDisplay?.[a.value]?.orderValue
                 - userProfile?.modelingNavDisplay?.[b.value]?.orderValue;

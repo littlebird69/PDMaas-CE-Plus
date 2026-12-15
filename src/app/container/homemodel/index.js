@@ -1,5 +1,6 @@
 import React, {useRef} from 'react';
 
+import {decodePdm, importPdm} from '../../../lib/importPdm';
 import SqlImport from './SqlImport';
 import DamengExport from './DamengExport';
 import moment from 'moment';
@@ -24,7 +25,7 @@ import {
     dirSplicing,
     fileExists,
     getBaseName, isReadonly,
-    openFileOrDirPath, openPath,
+    openFileOrDirPath, openPath, readNormalFile, saveFile,
 } from '../../../lib/file';
 import defaultProfile from '../../../lib/default_profile';
 import {openLink} from '../../../lib/app_tool';
@@ -149,93 +150,6 @@ export default React.memo(({open, userConfig, getCurrentUserConfig,
         });
     };
 
-    const openFile = () => {
-        openFileOrDirPath([{
-            name: 'PDMaas',
-            extensions: ['json', 'pdma'],
-        }]).then((res) => {
-            if(res && (res.endsWith('.pdma.json') || res.endsWith('.pdma'))) {
-                const openProjectFile = () => {
-                    open(res).then(() => {
-                        // eslint-disable-next-line max-len
-                        const currentProjectHistories = getCurrentUserConfig().projectHistories || [];
-                        // eslint-disable-next-line max-len
-                        const newProjectHistories = currentProjectHistories.find(it => it.path === res) ?
-                            currentProjectHistories.map((it) => {
-                                if(it.path === res) {
-                                    return {
-                                        ...it,
-                                        timestamp: moment().valueOf(),
-                                    };
-                                }
-                                return it;
-                            }) : [
-                                ...currentProjectHistories,
-                                {
-                                    avatar: '',
-                                    color: '',
-                                    name: getBaseName(res).split('.pdma')[0],
-                                    dbDialectKey: '',
-                                    intro: '',
-                                    path: res,
-                                    entityNum: 0,
-                                    diagramNum: 0,
-                                    timestamp: moment().valueOf(),
-                                },
-                            ];
-                        updateUser({
-                            ...getCurrentUserConfig(),
-                            projectHistories: [
-                                ...newProjectHistories,
-
-                            ],
-                        });
-                    }).catch((err) => {
-                        Modal.error({
-                            title: '错误',
-                            message: JSON.stringify(err?.message || err),
-                        });
-                    });
-                };
-                isReadonly(res).then((status) => {
-                    if(status) {
-                        Modal.confirm({
-                            title: '警告',
-                            message: '当前选择的项目文件为只读文件，打开后修改的内容将无法保存，是否继续打开？',
-                            onOk: () => {
-                                openProjectFile();
-                            },
-                            okText: '继续',
-                            cancelText: '取消',
-                        });
-                    } else {
-                        openProjectFile();
-                    }
-                }).catch(() => {
-                    openProjectFile();
-                });
-            } else {
-                Modal.error({
-                    title: '操作失败',
-                    message: '仅支持打开[.pdma.json/.pdma]类型的文件！',
-                });
-            }
-        });
-    };
-
-    const formatTime = (timestamp) => {
-        const now = moment();
-        const time = moment(timestamp); // 解析时间戳（毫秒）
-
-        if (time.isSame(now, 'day')) {
-            return `今天 ${time.format('HH:mm')}`;
-        } else if (time.isSame(now.clone().subtract(1, 'day'), 'day')) {
-            return `昨天 ${time.format('HH:mm')}`;
-        } else {
-            return time.format('YYYY-MM-DD HH:mm'); // 更早的时间：返回完整日期
-        }
-    };
-
     const openProject = (data) => {
         const { path } = data;
         isReadonly(path).then((status) => {
@@ -255,6 +169,58 @@ export default React.memo(({open, userConfig, getCurrentUserConfig,
         }).catch(() => {
             open(path);
         });
+    };
+
+    const convertPdm = async (source) => {
+        const name = getBaseName(source).replace(/\.pdm$/i, '');
+        let model;
+        openLoading('正在读取 PDM 表结构...');
+        try {
+            model = importPdm(decodePdm(await readNormalFile(source)), name);
+        } finally {
+            closeLoading();
+        }
+        const {filePath} = await saveFile(JSON.stringify(model.data, null, 2),
+            [{name: 'PDMaas', extensions: ['pdma']}], {
+                title: '将 PDM 转换为可编辑项目', defaultPath: name + '.pdma',
+            });
+        if (model.warnings.length) {
+            Modal.info({title: 'PDM 导入提示', message: model.warnings.join(' ')});
+        }
+        return filePath;
+    };
+
+    const openFile = () => {
+        openFileOrDirPath([{
+            name: 'PDMaas / PowerDesigner XML',
+            extensions: ['json', 'pdma', 'pdm'],
+        }]).then(async (source) => {
+            const res = /\.pdm$/i.test(source) ? await convertPdm(source) : source;
+            if (res && /\.pdma(\.json)?$/i.test(res)) {
+                // readProject already records the actual table and diagram counts.
+                openProject({path: res});
+            } else {
+                Modal.error({
+                    title: '操作失败',
+                    message: '请选择 .pdma、.pdma.json 或 XML 格式的 .pdm 文件。',
+                });
+            }
+        }).catch((err) => {
+            if (err?.message) Modal.error({title: '打开失败', message: err.message});
+        });
+    };
+
+    const formatTime = (timestamp) => {
+        const now = moment();
+        const time = moment(timestamp); // 解析时间戳（毫秒）
+
+        if (time.isSame(now, 'day')) {
+            return `今天 ${time.format('HH:mm')}`;
+        } else if (time.isSame(now.clone().subtract(1, 'day'), 'day')) {
+            return `昨天 ${time.format('HH:mm')}`;
+        } else {
+            return time.format('YYYY-MM-DD HH:mm'); // 更早的时间：返回完整日期
+        }
     };
 
     const openDemoProject = (it) => {
@@ -296,7 +262,7 @@ export default React.memo(({open, userConfig, getCurrentUserConfig,
           </div>
           <div>
             <Button onClick={() => openFile()} style={buttonStyle}>
-              <Icon type='icon-folder-open'/>打开
+              <Icon type='icon-folder-open'/>打开 / 导入 PDM
             </Button>
           </div>
           <div>

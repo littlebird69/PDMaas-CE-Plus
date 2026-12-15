@@ -1,3 +1,4 @@
+import {visibleInCategory} from '../../../../lib/modelVisibility';
 import React from 'react';
 import {
     baseCategoryNsKey, baseConceptNsKey, baseFlowNsKey,
@@ -269,7 +270,7 @@ const getBaseChildren = (d, dataSource, props) => {
                 ...transformTreeData((d.children || []), d, dataSource, props),
             ], dataSource),
         ]
-    ).filter(m => checkDataPermission(m.nsKey) > -1 && (d.bindSchema === 1 ? m.value === 'physicEntityNode' : true)).sort((a, b) => {
+    ).filter(m => checkDataPermission(m.nsKey) > -1 && visibleInCategory(d, m)).sort((a, b) => {
         return dataSource.profile.user.modelingNavDisplay?.[a.value]?.orderValue
             - dataSource.profile.user.modelingNavDisplay?.[b.value]?.orderValue;
     });
