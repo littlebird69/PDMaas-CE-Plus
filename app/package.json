@@ -12,8 +12,9 @@
     "email": "qliu@405go.cn"
   },
   "homepage": "empty",
-  "license": "ISC",
+  "license": "AGPL-3.0-only",
   "dependencies": {
-    "@electron/remote": "2.1.2"
+    "@electron/remote": "2.1.2",
+    "dmdb": "1.0.52452"
   }
 }

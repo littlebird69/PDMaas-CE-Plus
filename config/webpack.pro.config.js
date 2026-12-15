@@ -25,6 +25,10 @@ if (platform === 'json') {
     from: path.resolve(__dirname, '../src/main.js'),
     to: path.resolve(__dirname, '../app/build')
   });
+  cpDir.push({
+    from: path.resolve(__dirname, '../src/lib/dameng.js'),
+    to: path.resolve(__dirname, '../app/build/lib/dameng.js')
+  });
   const platformPtah = process.platform === 'win32' ? 'win' : 'linux'
   cpDir.push({
     from: path.resolve(__dirname, `../jre/${platformPtah}`),

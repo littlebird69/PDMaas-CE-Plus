@@ -15,3 +15,11 @@ npm-debug.log*
 
 package-lock.json
 
+
+# Keep the desktop dependency lock, exclude private local data
+!app/package-lock.json
+.env
+.env.*
+*.pdma
+*.pdm
+*.zip

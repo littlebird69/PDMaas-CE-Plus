@@ -1,5 +1,6 @@
 import React, {useRef} from 'react';
 
+import DamengExport from './DamengExport';
 import moment from 'moment';
 import {
     Icon,
@@ -296,6 +297,11 @@ export default React.memo(({open, userConfig, getCurrentUserConfig,
             <Button onClick={() => openFile()} style={buttonStyle}>
               <Icon type='icon-folder-open'/>打开
             </Button>
+          </div>
+          <div>
+            <Button style={buttonStyle} onClick={() => openModal(<DamengExport/>, {
+                title: '达梦数据库导出 PDM', bodyStyle: {width: 500},
+            })}>达梦导出 PDM</Button>
           </div>
         </div>
         <div className={`${currentPrefix}-left-middle`}>

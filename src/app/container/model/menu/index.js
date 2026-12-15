@@ -787,6 +787,11 @@ export default React.memo(forwardRef(({dataSource, onDoubleClick,
                         name: '导出DDL',
                     },
                     {
+                        nsKey: exportNsKey.ddl,
+                        key: 'exportPDM',
+                        name: '导出 PowerDesigner (.pdm)',
+                    },
+                    {
                         nsKey: exportNsKey.word,
                         key: 'exportWORD',
                         name: '导出WORD文档',

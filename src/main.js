@@ -8,6 +8,22 @@ require('@electron/remote/main').initialize();
 // 当 JavaScript 对象被垃圾回收， window 会被自动地关闭
 let win;
 
+// dmdb needs Node's timer handles, unavailable on the renderer's DOM timers.
+ipcMain.handle('dameng:metadata', async (event, settings, schema) => {
+  if (!win || event.sender !== win.webContents || event.senderFrame !== win.webContents.mainFrame) {
+    throw new Error('无效的数据库连接请求');
+  }
+  try {
+    const {withConnection, listSchemas, readSchema} = require('./lib/dameng');
+    const result = await withConnection(require('dmdb'), settings,
+      schema ? query => readSchema(query, schema) : listSchemas);
+    return {result};
+  } catch (err) {
+    const message = String(err.message || '连接失败');
+    return {error: settings.password ? message.split(settings.password).join('***') : message};
+  }
+});
+
 function createWindow() {
   // 创建浏览器窗口。
   win = new BrowserWindow({

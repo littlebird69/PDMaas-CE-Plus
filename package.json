@@ -23,7 +23,7 @@
     "email": "qliu@405go.cn"
   },
   "homepage": "empty",
-  "license": "ISC",
+  "license": "AGPL-3.0-only",
   "dependencies": {
     "@antv/layout": "0.3.25",
     "@antv/x6": "2.18.1",

@@ -1,3 +1,42 @@
+# PDMaas CE Plus
+
+这是 [yonsum/PDMaas](https://github.com/yonsum/PDMaas) 社区版 2.1.6 的独立分支，基于上游提交 `876a3f5`，沿用 [AGPL-3.0](LICENSE)。本仓库不包含商业版插件。下方上游版本对比表描述的是原项目。
+
+## 本分支的改动
+
+2026-12-15 发布的基线标签为 `v2.1.6-ce-plus.1`。
+
+- 在首页选择 **达梦导出 PDM**，连接达梦 8 后选择一个模式即可导出。只查询系统目录，不读取业务表记录，不保存连接密码。建议使用最小权限账号。
+- 已有项目可通过 **导入导出 → 导出 → 导出 PowerDesigner (.pdm)** 导出全部物理表。导出器生成一张自动布局的总览图。
+- 直连支持模式内引用主键的复合外键。项目图中的连线仅转换可匹配单列主键的字段关系。跨模式外键、无法解析的索引以及因权限不足无法读取的自增属性会有提示。
+- 已在 Apple 芯片 Mac 上通过临时 DM8 实库导出，校验了 XML 结构和引用。尚未在 PowerDesigner 客户端做兼容性验证，打开文件时可能需要提供达梦 DBMS 定义。
+
+## 本地开发
+
+本分支使用 Node.js 24 和 npm 11 验证。根目录与 Electron 应用各有一份依赖清单。请在仓库根目录执行以下命令。
+
+```sh
+npm ci --force
+npm ci --prefix app --legacy-peer-deps
+node test/pdm.test.js
+node test/dameng.test.js
+NODE_OPTIONS=--openssl-legacy-provider npm run start
+```
+
+在 Apple 芯片 Mac 上构建本地应用，输出位于 `dist/mac-arm64/PDMaas-CE.app`。以下命令使用本机临时签名。
+
+```sh
+NODE_OPTIONS="--openssl-legacy-provider --max-old-space-size=6144" npm run package-web
+CSC_IDENTITY_AUTO_DISCOVERY=false npx --no-install electron-builder --mac --arm64 --dir --publish never
+codesign --force --deep --sign - dist/mac-arm64/PDMaas-CE.app
+```
+
+请勿提交数据库凭据、真实项目、导出文件和本地构建产物。
+
+---
+
+## 上游项目说明
+
 ![](public/icons/pdmaas-logo-256x256.png)
 
 **全功能数据建模工具，简洁强大，全库适配，国产优选**
