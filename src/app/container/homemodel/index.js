@@ -58,11 +58,6 @@ export default React.memo(({open, userConfig, getCurrentUserConfig,
     const userConfigRef = useRef(userConfig);
     userConfigRef.current = userConfig;
 
-    const buttonStyle = {
-        width: '60%',
-        borderRadius: 5,
-    };
-
     const newProject = () => {
         let modal;
 
@@ -256,22 +251,22 @@ export default React.memo(({open, userConfig, getCurrentUserConfig,
       <div className={`${currentPrefix}-left`}>
         <div className={`${currentPrefix}-left-top`}>
           <div>
-            <Button onClick={() => newProject()} style={buttonStyle} type='primary'>
+            <Button onClick={() => newProject()} type='primary'>
               <Icon type='icon-oper-plus'/>新建
             </Button>
           </div>
           <div>
-            <Button onClick={() => openFile()} style={buttonStyle}>
+            <Button onClick={() => openFile()}>
               <Icon type='icon-folder-open'/>打开 / 导入 PDM
             </Button>
           </div>
           <div>
-            <Button style={buttonStyle} onClick={() => openModal(<DamengExport open={open}/>, {
+            <Button onClick={() => openModal(<DamengExport open={open}/>, {
                 title: '达梦数据库逆向建模', bodyStyle: {width: 500},
             })}>达梦建模 / PDM</Button>
           </div>
           <div>
-            <Button style={buttonStyle} onClick={() => openModal(<SqlImport open={open}/>, {
+            <Button onClick={() => openModal(<SqlImport open={open}/>, {
                 title: '从建表 SQL 导入', bodyStyle: {width: 'min(950px, 94vw)'},
             })}>导入建表 SQL</Button>
           </div>

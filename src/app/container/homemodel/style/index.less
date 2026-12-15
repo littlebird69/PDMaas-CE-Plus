@@ -9,6 +9,7 @@
     flex-direction: column;
     height: 100%;
     width: 20%;
+    min-width: 178px;
     border-right: 1px solid @primary-border-color;
 
     & > div {
@@ -16,10 +17,29 @@
     }
 
     &-top {
-      min-height: 210px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 15px;
+      padding: 15px 0 30px;
 
       & > div {
-        margin-top: 15px;
+        width: 76%;
+        min-width: 154px;
+        max-width: 210px;
+        display: flex;
+      }
+
+      .@{prefix}-components-button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        width: 100%;
+        box-sizing: border-box;
+        padding: 0 8px;
+        border-radius: 5px;
+        white-space: nowrap;
       }
     }
 
