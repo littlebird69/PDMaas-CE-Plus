@@ -1,5 +1,6 @@
 import React, {useRef} from 'react';
 
+import SqlImport from './SqlImport';
 import DamengExport from './DamengExport';
 import moment from 'moment';
 import {
@@ -302,6 +303,11 @@ export default React.memo(({open, userConfig, getCurrentUserConfig,
             <Button style={buttonStyle} onClick={() => openModal(<DamengExport open={open}/>, {
                 title: '达梦数据库逆向建模', bodyStyle: {width: 500},
             })}>达梦建模 / PDM</Button>
+          </div>
+          <div>
+            <Button style={buttonStyle} onClick={() => openModal(<SqlImport open={open}/>, {
+                title: '从建表 SQL 导入', bodyStyle: {width: 'min(950px, 94vw)'},
+            })}>导入建表 SQL</Button>
           </div>
         </div>
         <div className={`${currentPrefix}-left-middle`}>

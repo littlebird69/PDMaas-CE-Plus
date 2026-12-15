@@ -17,17 +17,26 @@ function reverseModel(source) {
     const profile = clone(defaults);
     profile.project = {...profile.project, branch: 'master', dbDialect: dialect,
         schema: null, status: 'EDIT', allow: 'W'};
-    const group = {id: uuid(), defKey: name, defName: '', bindSchema: 1,
-        children: null, peerOrder: 1, classifyType: 'NONE', manualClassify: '[]'};
+    const groups = new Map();
+    function groupFor(schema) {
+        if (!groups.has(schema)) {
+            groups.set(schema, {id: uuid(), defKey: schema || '默认分组', defName: '', bindSchema: schema ? 1 : 0,
+                children: null, peerOrder: groups.size + 1, classifyType: 'NONE', manualClassify: '[]',
+                entityRefs: [], diagramRefs: []});
+        }
+        return groups.get(schema);
+    }
     const lookup = new Map();
     const warnings = [...(source.warnings || [])];
     const diagram = {id: uuid(), defKey: 'Overview', defName: '物理模型总览', type: 'P',
-        categoryId: group.id, entityRelationRank: 'F', cellsData: [], props: clone(diagramDefaults)};
+        categoryId: null, entityRelationRank: 'F', cellsData: [], props: clone(diagramDefaults)};
     const width = Math.ceil(Math.sqrt(entities.length));
     let top = 0;
     let nextRow = 0;
     const tables = entities.map((t, i) => {
         const id = uuid();
+        const group = groupFor(t.schemaName || '');
+        group.entityRefs.push({refObjectId: id, refObjectType: 'P', orderValue: group.entityRefs.length + 1});
         const fields = t.fields.map((field, order) => {
             const base = profile.global.dataTypes.find(d => d.dbDataType?.[dialect] === field.dbDataType);
             return {
@@ -83,9 +92,10 @@ function reverseModel(source) {
         }));
     }
     if (skipped) warnings.push(`跳过 ${skipped} 条跨模式或无法匹配的外键。`);
-    group.entityRefs = refs(tables);
-    group.diagramRefs = refs([diagram]);
-    const project = {avatar: '', name, categories: [group], entities: tables, diagrams: [diagram],
+    const categories = [...groups.values()];
+    diagram.categoryId = categories[0].id;
+    categories[0].diagramRefs = refs([diagram]);
+    const project = {avatar: '', name, categories, entities: tables, diagrams: [diagram],
         flat: {entityRefs: refs(tables), diagramRefs: refs([diagram])}};
     return {data: {id: uuid(), profile, project, updateTime: Date.now()}, warnings};
 }

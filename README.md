@@ -4,6 +4,14 @@
 
 [单机功能对照与验收清单](docs/desktop.md)
 
+## 从 SQL 开始建模
+
+在首页选择 **导入建表 SQL**，粘贴建表语句或打开 UTF-8 编码的 SQL 文件。选择达梦、MySQL 或 Oracle，点击 **解析预览**。可以用 **填入示例** 查看两张关联表的效果。核对字段和行号提示后，选择 **保存并打开项目** 生成可编辑的 `.pdma`，或直接 **导出 PDM**。解析在本地完成，不连接数据库，不执行脚本。
+
+支持以分号分隔的常见 `CREATE TABLE`、`CREATE [UNIQUE] INDEX`、`ALTER TABLE ... ADD` 约束和 `COMMENT ON`。保留表和字段注释、常见默认值、复合主键以及匹配完整主键的外键。达梦和 Oracle 的非引号标识符转为大写，MySQL 保留输入大小写。MySQL 引用字段名需保持大小写一致。
+
+支持范围限于结构建模。存储参数、检查约束、表达式索引、级联规则、自增步长、存储过程和数据操作不会完整转换。遇到复杂方言或非标准引用写法，请逐项核对预览。PowerDesigner 可能需要额外加载目标数据库定义。
+
 ## 本分支的改动
 
 2026-12-15 发布的基线标签为 `v2.1.6-ce-plus.1`。
@@ -20,6 +28,7 @@
 ```sh
 npm ci --force
 npm ci --prefix app --legacy-peer-deps
+node test/ddl.test.js
 node test/pdm.test.js
 node test/dameng.test.js
 NODE_OPTIONS=--openssl-legacy-provider npm run start
