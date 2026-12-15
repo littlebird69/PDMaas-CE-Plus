@@ -147,6 +147,7 @@
     "npmRebuild": false,
     "asar": true,
     "asarUnpack": [
+      "build/lib/dameng.js",
       "build/service/",
       "build/jre/"
     ],

@@ -1,0 +1,7 @@
+{
+  "name": "pdmaas-local-dm",
+  "private": true,
+  "dependencies": {
+    "dmdb": "1.0.52452"
+  }
+}

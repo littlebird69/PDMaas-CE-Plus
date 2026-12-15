@@ -14,7 +14,6 @@
   "homepage": "empty",
   "license": "AGPL-3.0-only",
   "dependencies": {
-    "@electron/remote": "2.1.2",
-    "dmdb": "1.0.52452"
+    "@electron/remote": "2.1.2"
   }
 }

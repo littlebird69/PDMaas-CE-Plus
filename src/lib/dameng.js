@@ -109,4 +109,62 @@ async function readSchema(query, schema) {
     };
 }
 
-module.exports = {withConnection, listSchemas, readSchema};
+
+// Electron's crypto build does not provide DES-CFB for older DM servers.
+// Keep the provider scoped to a short-lived Node process and credentials on IPC only.
+const path = require('path');
+const fs = require('fs');
+const {spawn} = require('child_process');
+
+function runMetadata(dir, settings, schema) {
+    const runtime = path.join(dir, process.platform === 'win32' ? 'node.exe' : 'node');
+    const worker = __filename.replace(/([/\\])app\.asar([/\\])/, '$1app.asar.unpacked$2');
+    if (!fs.existsSync(runtime) || !fs.existsSync(path.join(dir, 'node_modules/dmdb/index.js'))) {
+        throw new Error('本机未安装达梦驱动。请运行安装包内「达梦驱动/install.command」后重试。');
+    }
+    return new Promise((resolve, reject) => {
+        const child = spawn(runtime, ['--openssl-legacy-provider', worker], {
+            cwd: dir, windowsHide: true, stdio: ['ignore', 'ignore', 'ignore', 'ipc'],
+            env: {HOME: process.env.HOME, LANG: process.env.LANG || 'en_US.UTF-8',
+                SystemRoot: process.env.SystemRoot},
+        });
+        const timer = setTimeout(() => {
+            child.kill();
+            reject(new Error('读取达梦元数据超时，请检查连接或缩小查询范围。'));
+        }, 180000);
+        child.once('message', response => {
+            clearTimeout(timer);
+            resolve(response);
+        });
+        child.once('error', () => {
+            clearTimeout(timer);
+            reject(new Error('达梦驱动进程启动失败，请重新安装本地驱动。'));
+        });
+        child.once('exit', () => {
+            clearTimeout(timer);
+            reject(new Error('达梦驱动进程意外退出，请检查本地 Node.js 安装。'));
+        });
+        child.send({settings, schema}, err => {
+            if (err) child.kill();
+        });
+    });
+}
+
+if (require.main === module && process.send) {
+    process.once('disconnect', () => process.exit(0));
+    process.once('message', async ({settings, schema}) => {
+        let response;
+        try {
+            const driver = require(path.join(process.cwd(), 'node_modules/dmdb'));
+            const result = await withConnection(driver, {...settings, host: settings.host.trim(),
+                port: settings.port.trim()}, schema ? query => readSchema(query, schema) : listSchemas);
+            response = {result};
+        } catch (err) {
+            const message = String(err.message || '数据库连接失败');
+            response = {error: settings.password ? message.split(settings.password).join('***') : message};
+        }
+        process.send(response, () => process.disconnect());
+    });
+}
+
+module.exports = {withConnection, listSchemas, readSchema, runMetadata};

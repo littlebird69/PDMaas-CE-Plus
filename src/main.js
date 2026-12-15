@@ -14,10 +14,9 @@ ipcMain.handle('dameng:metadata', async (event, settings, schema) => {
     throw new Error('无效的数据库连接请求');
   }
   try {
-    const {withConnection, listSchemas, readSchema} = require('./lib/dameng');
-    const result = await withConnection(require('dmdb'), settings,
-      schema ? query => readSchema(query, schema) : listSchemas);
-    return {result};
+    const {runMetadata} = require('./lib/dameng');
+    const dir = path.join(app.getPath('userData'), 'drivers', 'dm');
+    return await runMetadata(dir, settings, schema);
   } catch (err) {
     const message = String(err.message || '连接失败');
     return {error: settings.password ? message.split(settings.password).join('***') : message};

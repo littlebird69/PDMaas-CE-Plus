@@ -4,6 +4,16 @@
 
 [单机功能对照与验收清单](docs/desktop.md)
 
+## 达梦直连环境
+
+macOS 首次使用达梦功能前，请安装 Node.js 22 或 24（含 npm），阅读 [dmdb 驱动许可](https://www.npmjs.com/package/dmdb) 并确认适用。驱动按本机独立安装，不包含在分享包中。已安装过本地驱动的电脑无需重复安装。单纯使用 SQL 导入和 PDM 导出不需要安装驱动。
+
+- 使用压缩包时，解压后运行「达梦驱动」目录中的 `install.command`。
+- 从源码安装时，在仓库根目录运行 `bash drivers/dm/install.command`。
+- 脚本按锁文件安装依赖，并复制当前 Node.js 可执行文件到 `~/Library/Application Support/PDMaas-CE/drivers/dm`。升级 Node.js 后重新运行脚本可同步更新。其他系统需要在 Electron 用户数据目录下的 `drivers/dm` 手工准备相同依赖和 Node 可执行文件。
+
+部分达梦版本会协商 DES-CFB，而 Electron 29 缺少该算法，表现为 `[6071] Unknown cipher`。达梦元数据查询由短时 Node 子进程执行，仅该进程启用 OpenSSL 旧版算法兼容支持。数据库登录加密保持开启，凭据通过本地 IPC 传递。生产环境建议优先使用支持现代加密算法的服务端配置和只读账号。
+
 ## 从 SQL 开始建模
 
 在首页选择 **导入建表 SQL**，粘贴建表语句或打开 UTF-8 编码的 SQL 文件。选择达梦、MySQL 或 Oracle，点击 **解析预览**。可以用 **填入示例** 查看两张关联表的效果。核对字段和行号提示后，选择 **保存并打开项目** 生成可编辑的 `.pdma`，或直接 **导出 PDM**。解析在本地完成，不连接数据库，不执行脚本。
@@ -31,6 +41,7 @@ npm ci --prefix app --legacy-peer-deps
 node test/ddl.test.js
 node test/pdm.test.js
 node test/dameng.test.js
+node test/dameng-runtime.test.js
 NODE_OPTIONS=--openssl-legacy-provider npm run start
 ```
 
