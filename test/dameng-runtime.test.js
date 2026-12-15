@@ -9,8 +9,9 @@ async function test() {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dm-runtime-'));
     try {
         const input = {host: 'localhost', port: '5236', user: 'mock', password: 'test-only-value'};
-        assert.throws(() => runMetadata(dir, input), /未安装/);
-        fs.symlinkSync(process.execPath, path.join(dir, process.platform === 'win32' ? 'node.exe' : 'node'));
+        await assert.rejects(runMetadata(dir, input), /未安装/);
+        const pointer = path.join(dir, 'node.path');
+        fs.writeFileSync(pointer, process.execPath);
         const mock = path.join(dir, 'node_modules', 'dmdb');
         fs.mkdirSync(mock, {recursive: true});
         fs.writeFileSync(path.join(mock, 'index.js'), `
@@ -28,6 +29,7 @@ async function test() {
             };
         `);
         assert.deepEqual(await runMetadata(dir, input), {result: [['TEST', 2]]});
+        fs.writeFileSync(pointer, path.join(dir, 'removed-version', 'node'));
         assert.deepEqual(await runMetadata(dir, {...input, user: 'error'}), {error: 'mock: ***'});
         console.log('DM isolated crypto runtime and IPC passed');
     } finally {

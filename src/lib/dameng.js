@@ -114,19 +114,58 @@ async function readSchema(query, schema) {
 // Keep the provider scoped to a short-lived Node process and credentials on IPC only.
 const path = require('path');
 const fs = require('fs');
-const {spawn} = require('child_process');
+const {spawn, execFile} = require('child_process');
+const probe = require('util').promisify(execFile);
 
-function runMetadata(dir, settings, schema) {
-    const runtime = path.join(dir, process.platform === 'win32' ? 'node.exe' : 'node');
+async function findNode(dir, env) {
+    const name = process.platform === 'win32' ? 'node.exe' : 'node';
+    const candidates = new Set();
+    try {
+        candidates.add(fs.readFileSync(path.join(dir, 'node.path'), 'utf8').trim());
+    } catch (err) {
+        if (err.code !== 'ENOENT') throw err;
+    }
+    // Finder doesn't normally inherit the user's shell PATH.
+    const bins = (process.env.PATH || '').split(path.delimiter);
+    if (process.platform !== 'win32') {
+        bins.push('/opt/homebrew/bin', '/usr/local/bin', '/usr/bin');
+        const versions = path.join(require('os').homedir(), '.nvm/versions/node');
+        if (fs.existsSync(versions)) {
+            fs.readdirSync(versions).filter(v => /^v\d+\.\d+\.\d+$/.test(v))
+                .sort((a, b) => b.localeCompare(a, 'en', {numeric: true}))
+                .forEach(v => bins.push(path.join(versions, v, 'bin')));
+        }
+    }
+    bins.forEach(bin => candidates.add(path.join(bin, name)));
+    for (const file of candidates) {
+        if (!path.isAbsolute(file) || path.resolve(file) === path.resolve(dir, name)
+            || !fs.existsSync(file)) continue;
+        try {
+            await probe(file, ['--openssl-legacy-provider', '-e', `
+                const ciphers = require('crypto').getCiphers();
+                if (+process.versions.node.split('.')[0] < 22 ||
+                    !['des-cfb', 'aes-256-cfb'].every(c => ciphers.includes(c))) process.exit(1);
+            `], {env, timeout: 4000, windowsHide: true});
+            return file;
+        } catch {
+            // A recorded path can become invalid after a Node upgrade.
+        }
+    }
+    throw new Error('找不到兼容的本机 Node.js，请安装 Node.js 22 或 24 并重新运行达梦驱动安装脚本。');
+}
+
+async function runMetadata(dir, settings, schema) {
     const worker = __filename.replace(/([/\\])app\.asar([/\\])/, '$1app.asar.unpacked$2');
-    if (!fs.existsSync(runtime) || !fs.existsSync(path.join(dir, 'node_modules/dmdb/index.js'))) {
+    if (!fs.existsSync(path.join(dir, 'node_modules/dmdb/index.js'))) {
         throw new Error('本机未安装达梦驱动。请运行安装包内「达梦驱动/install.command」后重试。');
     }
+    const env = {HOME: process.env.HOME, LANG: process.env.LANG || 'en_US.UTF-8',
+        SystemRoot: process.env.SystemRoot};
+    const runtime = await findNode(dir, env);
     return new Promise((resolve, reject) => {
         const child = spawn(runtime, ['--openssl-legacy-provider', worker], {
             cwd: dir, windowsHide: true, stdio: ['ignore', 'ignore', 'ignore', 'ipc'],
-            env: {HOME: process.env.HOME, LANG: process.env.LANG || 'en_US.UTF-8',
-                SystemRoot: process.env.SystemRoot},
+            env,
         });
         const timer = setTimeout(() => {
             child.kill();
