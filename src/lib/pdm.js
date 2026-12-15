@@ -48,7 +48,11 @@ function exportPdm({ project, profile }) {
             if (enabled(f.primaryKey)) table.pk.push(id);
             return object('Column', id, columnData(f));
         }).join('');
-        if (e.primaryOrder) table.pk = e.primaryOrder.map(field => table.fields.get(field));
+        // Discard the imported order if the user has since changed key membership.
+        const ordered = (e.primaryOrder || []).map(field => table.fields.get(field));
+        if (ordered.length === table.pk.length && table.pk.every(id => ordered.includes(id))) {
+            table.pk = ordered;
+        }
         let keys = '';
         if (table.pk.length) {
             table.key = next();
@@ -84,12 +88,19 @@ function exportPdm({ project, profile }) {
         const cells = d.cellsData || [];
         const nodes = new Map(cells.filter(c => c.originData && tables.has(c.originData.id))
             .map(c => [c.id, tables.get(c.originData.id)]));
-        cells.filter(c => c.source && c.target).forEach(({ source, target }) => {
+        const grouped = new Map();
+        cells.filter(c => c.source && c.target).forEach(({ source, target, constraint }) => {
             let parent = nodes.get(source.cell);
             let child = nodes.get(target.cell);
             if (!parent || !child) return;
-            let from = parent.fields.get((source.port || '').replace(/_(in|out)$/, ''));
-            let to = child.fields.get((target.port || '').replace(/_(in|out)$/, ''));
+            let from = parent.fields.get((source.originPort || source.port || '').replace(/_(in|out)$/, ''));
+            let to = child.fields.get((target.originPort || target.port || '').replace(/_(in|out)$/, ''));
+            if (constraint?.code) {
+                const key = JSON.stringify([parent.id, child.id, constraint.code]);
+                if (!grouped.has(key)) grouped.set(key, {parent, child, constraint, joins: []});
+                grouped.get(key).joins.push({from, to, order: constraint.order});
+                return;
+            }
             if (!parent.pk.includes(from) && child.pk.includes(to)) {
                 [parent, child] = [child, parent];
                 [from, to] = [to, from];
@@ -104,6 +115,14 @@ function exportPdm({ project, profile }) {
             const code = 'FK_' + child.entity.defKey + '_' + parent.entity.defKey + '_' + (relations.size + 1);
             addRelation(pair, code, parent, child, [[from, to]]);
         });
+        grouped.forEach(({parent, child, constraint, joins}, key) => {
+            const pairs = joins.sort((a, b) => a.order - b.order).map(j => [j.from, j.to]);
+            if (pairs.length !== constraint.size || !matchesKey(parent, child, pairs)) {
+                skippedEdges += 1;
+            } else if (!relations.has(key)) {
+                addRelation(key, constraint.code, parent, child, pairs);
+            }
+        });
     });
 
     function addRelation(key, code, parent, child, pairs) {
@@ -116,13 +135,17 @@ function exportPdm({ project, profile }) {
         relations.set(key, { id, parent, child, xml });
     }
 
+    function matchesKey(parent, child, pairs) {
+        return parent?.key && child && pairs.length === parent.pk.length &&
+            pairs.every(([from, to], i) => from && to && from === parent.pk[i]);
+    }
+
     // A database constraint supplies ordered joins, including composite foreign keys.
     for (const fk of project.foreignKeys || []) {
         const parent = tables.get(fk.parent);
         const child = tables.get(fk.child);
         const pairs = fk.pairs.map(([from, to]) => [parent?.fields.get(from), child?.fields.get(to)]);
-        if (!parent?.key || !child || pairs.length !== parent.pk.length ||
-            pairs.some(([from, to], i) => !from || !to || from !== parent.pk[i])) {
+        if (!matchesKey(parent, child, pairs)) {
             skippedEdges += 1;
         } else {
             addRelation(fk.code, fk.code, parent, child, pairs);

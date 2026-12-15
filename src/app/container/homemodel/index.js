@@ -299,9 +299,9 @@ export default React.memo(({open, userConfig, getCurrentUserConfig,
             </Button>
           </div>
           <div>
-            <Button style={buttonStyle} onClick={() => openModal(<DamengExport/>, {
-                title: '达梦数据库导出 PDM', bodyStyle: {width: 500},
-            })}>达梦导出 PDM</Button>
+            <Button style={buttonStyle} onClick={() => openModal(<DamengExport open={open}/>, {
+                title: '达梦数据库逆向建模', bodyStyle: {width: 500},
+            })}>达梦建模 / PDM</Button>
           </div>
         </div>
         <div className={`${currentPrefix}-left-middle`}>

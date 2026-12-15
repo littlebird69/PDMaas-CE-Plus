@@ -2,6 +2,7 @@ import React, {useEffect, useRef, useState} from 'react';
 import {Button, Modal} from 'components';
 import {ipcRenderer} from 'electron';
 import {exportPdm} from '../../../lib/pdm';
+import {reverseModel} from '../../../lib/reverseModel';
 import {saveFile} from '../../../lib/file';
 
 const inputs = [
@@ -14,9 +15,10 @@ const row = {display: 'grid', gridTemplateColumns: '85px 1fr', alignItems: 'cent
 const control = {width: '100%', minWidth: 0, boxSizing: 'border-box', height: 32, padding: '0 9px',
     color: 'inherit', background: 'inherit', border: '1px solid #aab4c5', borderRadius: 4};
 
-export default function DamengExport({_close}) {
+export default function DamengExport({_close, open}) {
     const [settings, setSettings] = useState({host: '', port: '5236', user: '', password: ''});
     const [schemas, setSchemas] = useState([]);
+    const [format, setFormat] = useState('pdm');
     const [schema, setSchema] = useState('');
     const [busy, setBusy] = useState('');
     const [error, setError] = useState('');
@@ -39,9 +41,19 @@ export default function DamengExport({_close}) {
             }
             const data = response.result;
             if (!active.current) return;
-            const result = exportPdm(data);
-            const file = schema.replace(/[\\/:*?"<>|]/g, '_') + '.pdm';
+            const file = schema.replace(/[\\/:*?"<>|]/g, '_') + '.' + format;
             setBusy('请选择保存位置…');
+            if (format === 'pdma') {
+                const model = reverseModel(data);
+                const {filePath} = await saveFile(JSON.stringify(model.data, null, 2),
+                    [{name: 'PDMaas', extensions: ['pdma']}], {defaultPath: file});
+                if (!active.current) return;
+                _close();
+                await open(filePath);
+                if (model.warnings.length) Modal.info({title: '导入提示', message: model.warnings.join(' ')});
+                return;
+            }
+            const result = exportPdm(data);
             await saveFile(result.xml, [{name: 'PowerDesigner', extensions: ['pdm']}], {defaultPath: file});
             if (!active.current) return;
             const notes = [...data.warnings];
@@ -80,13 +92,20 @@ export default function DamengExport({_close}) {
           {schemas.map(([name, count]) => <option key={name} value={name}>{name}（{count} 张表）</option>)}
         </select>
       </label>
+      <label style={row}>
+        <span>生成格式</span>
+        <select style={control} value={format} disabled={!!busy} onChange={event => setFormat(event.target.value)}>
+          <option value="pdm">PowerDesigner 模型 (.pdm)</option>
+          <option value="pdma">可编辑的 PDMaas 项目 (.pdma)</option>
+        </select>
+      </label>
       <div role="status" style={{minHeight: 24, fontSize: 13, overflowWrap: 'anywhere',
           color: error ? '#d44538' : 'inherit'}}>{error || busy || '导出所选模式中的全部表、字段、主键、索引及模式内外键。'}</div>
       <div style={{display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 12}}>
         <Button onClick={_close}>取消</Button>
         <Button type={schemas.length ? 'default' : 'primary'} onClick={() => run(false)}>连接并读取模式</Button>
         {!!schemas.length && <Button type="primary" onClick={() => run(true)}
-          style={{opacity: schema ? 1 : 0.5}}>导出 PDM</Button>}
+          style={{opacity: schema ? 1 : 0.5}}>{format === 'pdma' ? '保存并打开' : '导出 PDM'}</Button>}
       </div>
     </div>;
 }
